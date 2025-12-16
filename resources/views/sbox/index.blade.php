@@ -1,14 +1,19 @@
 @extends('layout.app')
 
 @section('content')
-    <div class="max-w-3xl mx-auto mt-8 px-4">
+    <div class="max-w-4xl mx-auto mt-12 px-4">
 
-        <h2 class="text-2xl font-semibold mb-3">Evaluasi S-Box</h2>
+        <!-- Header -->
+        <div class="page-card text-center mb-8">
+            <h1 class="text-4xl font-extrabold accent-text">S-Box Evaluator</h1>
+            <p class="mt-3 text-gray-300">
+                Evaluasi metrik kriptografi S-Box secara cepat, akurat, dan visual
+            </p>
+        </div>
 
         @if ($errors->any())
-            <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
-                <strong class="block font-medium">Error:</strong>
-                <ul class="list-disc pl-5 mt-2">
+            <div class="page-card border-red-500/30 text-red-400 mb-6">
+                <ul class="list-disc pl-5">
                     @foreach ($errors->all() as $e)
                         <li>{{ $e }}</li>
                     @endforeach
@@ -17,39 +22,95 @@
         @endif
 
         @if (session('error'))
-            <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">{{ session('error') }}</div>
+            <div class="page-card border-red-500/30 text-red-400 mb-6">
+                {{ session('error') }}
+            </div>
         @endif
 
-        <form action="{{ route('sbox.evaluate') }}" method="POST" class="space-y-4">
+        <!-- Form -->
+        <form action="{{ route('sbox.evaluate') }}" method="POST" id="sboxForm" class="page-card space-y-5">
             @csrf
 
-            <label for="sbox" class="block text-sm font-medium text-gray-700">Masukkan nilai S-Box (pisahkan dengan koma):</label>
-            <input type="text" name="sbox_raw" class="block w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-200" placeholder="contoh: 1,4,7,5" required>
+            <label class="text-sm text-gray-300">
+                Masukkan nilai S-Box
+            </label>
 
-            <div>
-                <button type="submit" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Evaluate</button>
+            <textarea id="sbox_raw" name="sbox_raw" rows="3" placeholder="contoh: 0,1,2,3,4,5,6,7" class="w-full px-4 py-3"></textarea>
+
+            <div class="flex flex-wrap gap-3">
+                <button class="btn-primary">Evaluate</button>
+                <button type="button" id="clearBtn" class="btn-ghost">Clear</button>
+                <button type="button" id="sampleBtn" class="btn-ghost">Use Sample</button>
             </div>
-        </form>
 
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-5">
+                <div
+                    class="p-4 rounded-xl border border-white/10 bg-black/40 hover:shadow-[0_0_20px_rgba(56,189,248,.35)] transition">
+                    <div class="text-sm text-gray-300">Preview</div>
+                    <pre id="preview" class="mt-2 text-sm">[]</pre>
+                </div>
+
+                <div
+                    class="p-4 rounded-xl border border-white/10 bg-black/40 hover:shadow-[0_0_20px_rgba(168,85,247,.35)] transition">
+                    <div class="text-sm text-gray-300">Hints</div>
+                    <ul class="list-disc pl-5 mt-2 text-sm text-gray-300">
+                        <li>Integer ≥ 0</li>
+                        <li>Nilai harus unik</li>
+                        <li>Pemisah koma / spasi</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="formErrors" class="text-red-400 text-sm"></div>
+        </form>
     </div>
 
+
     <script>
-        // Convert text input ke array sebelum submit
-        document.querySelector("form").addEventListener("submit", function(e) {
-            let raw = document.querySelector("input[name='sbox_raw']").value;
-            let arr = raw.split(",").map(x => parseInt(x.trim()));
+        const form = document.getElementById('sboxForm');
+        const input = document.getElementById('sbox_raw');
+        const preview = document.getElementById('preview');
+        const clearBtn = document.getElementById('clearBtn');
+        const sampleBtn = document.getElementById('sampleBtn');
+        const formErrors = document.getElementById('formErrors');
 
-            let hidden = document.createElement("input");
-            hidden.type = "hidden";
-            hidden.name = "sbox[]";
+        function parseInput(raw) {
+            if (!raw) return [];
+            return raw.split(/[,\s]+/).map(s => Number(s.trim())).filter(s => !isNaN(s));
+        }
 
+        function updatePreview() {
+            preview.textContent = JSON.stringify(parseInput(input.value));
+        }
+
+        input.addEventListener('input', updatePreview);
+
+        clearBtn.onclick = () => {
+            input.value = '';
+            updatePreview()
+        };
+        sampleBtn.onclick = () => {
+            input.value = '0,1,2,3,4,5,6,7';
+            updatePreview()
+        };
+
+        form.addEventListener('submit', e => {
+            document.querySelectorAll('input[name="sbox[]"]').forEach(n => n.remove());
+            const arr = parseInput(input.value);
+            if (arr.length === 0) {
+                e.preventDefault();
+                formErrors.textContent = 'Input tidak valid';
+                return;
+            }
             arr.forEach(v => {
-                let h = document.createElement("input");
-                h.type = "hidden";
-                h.name = "sbox[]";
+                const h = document.createElement('input');
+                h.type = 'hidden';
+                h.name = 'sbox[]';
                 h.value = v;
-                document.querySelector("form").appendChild(h);
+                form.appendChild(h);
             });
         });
+
+        updatePreview();
     </script>
 @endsection
